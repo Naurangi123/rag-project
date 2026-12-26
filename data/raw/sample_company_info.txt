@@ -1,0 +1,16 @@
+Acme Robotics was founded in 2015 by a small team of robotics engineers
+in Austin, Texas. The company builds autonomous warehouse robots used
+by logistics companies to automate inventory picking and sorting.
+
+In 2020, Acme Robotics raised a Series B funding round of $40 million
+led by Northline Ventures. The funds were used to expand manufacturing
+capacity and open a second office in Berlin, Germany.
+
+The company's flagship product, the Acme PickBot 3000, can pick up to
+600 items per hour and operates continuously with hot-swappable
+battery packs. As of 2024, Acme Robotics has deployed over 1,200 units
+across North America and Europe.
+
+Acme Robotics' mission is to make warehouse automation accessible to
+mid-sized businesses, not just large enterprises with massive capital
+budgets.

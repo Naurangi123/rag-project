@@ -1,0 +1,12 @@
+[
+  {
+    "question": "What is the capital of France?",
+    "expected_answer_contains": "Paris",
+    "expected_source_contains": "geography"
+  },
+  {
+    "question": "What year was the company founded?",
+    "expected_answer_contains": "2015",
+    "expected_source_contains": "company_history"
+  }
+]
