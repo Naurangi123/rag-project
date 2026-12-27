@@ -77,6 +77,27 @@ curl -X POST http://localhost:8000/query \
   -d '{"query": "When was Acme Robotics founded?"}'
 ```
 
+### Docker
+
+Docker Compose reads the API keys and configuration from your existing `.env`
+file; do not put secrets in the image. Build and start the API with:
+
+```bash
+docker compose up --build
+```
+
+The API is available at `http://localhost:8000`, including
+`GET /health`. The local `data/` directory is mounted at `/app/data`, so you
+can add documents to `data/raw/` and ingest them through the API:
+
+```bash
+curl -X POST http://localhost:8000/ingest \
+  -H "Content-Type: application/json" \
+  -d '{"directory":"/app/data/raw"}'
+```
+
+Stop it with `docker compose down`.
+
 ## 6. Evaluate
 
 Edit `evaluation/eval_set.json` with real questions/expected answers for
