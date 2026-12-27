@@ -87,13 +87,12 @@ docker compose up --build
 ```
 
 The API is available at `http://localhost:8000`, including
-`GET /health`. The local `data/` directory is mounted at `/app/data`, so you
-can add documents to `data/raw/` and ingest them through the API:
+`GET /health`. Open http://localhost:8000/docs, expand `POST /ingest`, click
+**Try it out**, choose a TXT or PDF file, and click **Execute**. Alternatively,
+send the file as multipart form data with curl (use `curl.exe` in PowerShell).
 
 ```bash
-curl -X POST http://localhost:8000/ingest \
-  -H "Content-Type: application/json" \
-  -d '{"directory":"/app/data/raw"}'
+curl -F "file=@data/raw/sample_company_info.txt" http://localhost:8000/ingest
 ```
 
 Stop it with `docker compose down`.
@@ -122,7 +121,7 @@ and chunking tests are fully self-contained.)
 |---|---|
 | **Beginner** | Get the sample document ingested and query it via `scripts/query_test.py`. Understand the load → chunk → embed → search → generate flow. |
 | **Intermediate** | Swap in your own documents. Tune `CHUNK_SIZE`/`CHUNK_OVERLAP` in `.env`. Add metadata filters (e.g. `category`, `year`) at upsert time and pass a `filter` into search. |
-| **Advanced** | Enable the cross-encoder reranker (`pip install sentence-transformers`, pass `use_reranker=True`). Add streaming responses. Wire ingestion into Celery for async processing. Add per-source access control. Track evaluation metrics over time (RAGAS/TruLens). |
+| **Advanced** | Pass `use_reranker=true` in the JSON request. The first reranked query downloads the model from Hugging Face. Add streaming responses. Wire ingestion into Celery for async processing. Add per-source access control. Track evaluation metrics over time (RAGAS/TruLens). |
 
 ## Key design decisions
 

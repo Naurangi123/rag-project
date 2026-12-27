@@ -5,7 +5,7 @@ services:
     env_file:
       - .env
     ports:
-      - "8000:8000"
+      - "8002:8002"
     volumes:
       # Make documents added on the host immediately available to /ingest.
       - ./data:/app/data

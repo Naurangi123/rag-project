@@ -5,6 +5,8 @@ future swap to another vector DB (Weaviate, Qdrant, pgvector...) to a
 single-file change.
 """
 import time
+from functools import lru_cache
+from types import SimpleNamespace
 
 from pinecone import Pinecone, SchemaBuilder
 
@@ -45,31 +47,49 @@ def create_index_if_not_exists() -> None:
     print("Index is ready.")
 
 
+@lru_cache(maxsize=1)
 def get_index():
-    return _pc.Index(name=settings.PINECONE_INDEX_NAME)
+    """Only the project's document schema has named embedding and text fields."""
+    info = _pc.indexes.describe(name=settings.PINECONE_INDEX_NAME)
+    documents = {"embedding", "text"}.issubset(info.schema.fields)
+    return _pc.Index(host=info.host), documents
 
 
 def upsert_chunks(chunks: list[Chunk], vectors: list[list[float]]) -> None:
-    """Writes a batch of chunks + their embeddings as documents."""
-    index = get_index()
-    documents = []
-    for chunk, vector in zip(chunks, vectors):
-        doc_id = f"{chunk.source}-{chunk.chunk_index}"
-        documents.append(
-            {
-                "_id": doc_id,
-                "text": chunk.text,
-                "embedding": vector,
-                "source": chunk.source,
-                **chunk.metadata,  # e.g. page number, becomes filterable metadata
-            }
-        )
-    index.documents.upsert(namespace=settings.NAMESPACE, documents=documents)
+    """Store text and provenance alongside each embedding."""
+    index, documents = get_index()
+    records = []
+    for chunk, vector in zip(chunks, vectors, strict=True):
+        page = chunk.metadata.get("page")
+        prefix = chunk.source if page is None else f"{chunk.source}-page-{page}"
+        doc_id = f"{prefix}-{chunk.chunk_index}"
+        fields = {**chunk.metadata, "text": chunk.text, "source": chunk.source}
+        if documents:
+            records.append({"_id": doc_id, "embedding": vector, **fields})
+        else:
+            records.append({"id": doc_id, "values": vector, "metadata": fields})
+    if documents:
+        index.documents.upsert(namespace=settings.NAMESPACE, documents=records)
+    else:
+        index.upsert(namespace=settings.NAMESPACE, vectors=records)
 
 
 def dense_search(query_vector: list[float], top_k: int, filter: dict | None = None):
     """Semantic search ranked by embedding similarity."""
-    index = get_index()
+    index, documents = get_index()
+    if not documents:
+        response = index.query(
+            namespace=settings.NAMESPACE, vector=query_vector, top_k=top_k,
+            filter=filter, include_metadata=True,
+        )
+        # Match the document fields consumed by reciprocal rank fusion.
+        return SimpleNamespace(matches=[
+            SimpleNamespace(
+                _id=m.id, text=(m.metadata or {}).get("text", ""),
+                source=(m.metadata or {}).get("source", ""),
+            )
+            for m in response.matches
+        ])
     return index.documents.search(
         namespace=settings.NAMESPACE,
         top_k=top_k,
@@ -81,7 +101,9 @@ def dense_search(query_vector: list[float], top_k: int, filter: dict | None = No
 
 def bm25_search(query_text: str, top_k: int, filter: dict | None = None):
     """Keyword/BM25 search over the 'text' field."""
-    index = get_index()
+    index, documents = get_index()
+    if not documents:
+        return SimpleNamespace(matches=[])
     return index.documents.search(
         namespace=settings.NAMESPACE,
         top_k=top_k,

@@ -3,21 +3,31 @@ Optional re-ranking step. Retrieval (dense/BM25/hybrid) is optimized for
 recall over the whole corpus; a cross-encoder re-ranker then looks at
 query+chunk pairs directly for much higher precision on the final shortlist.
 
-This is intentionally optional and lazy-loaded (sentence-transformers is a
-heavier dependency) — only import/use it if you install
-`sentence-transformers` and call rerank() explicitly.
+Load the model on the first reranked query and reuse it across requests.
 """
+from threading import Lock
 
 _model = None
+_lock = Lock()
+
+
+class RerankerUnavailable(RuntimeError):
+    """The cross-encoder dependency or model could not be loaded."""
 
 
 def _get_model():
     global _model
-    if _model is None:
-        from sentence_transformers import CrossEncoder
+    with _lock:
+        if _model is None:
+            try:
+                from sentence_transformers import CrossEncoder
 
-        # A small, fast, well-regarded cross-encoder for reranking.
-        _model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+                _model = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+            except (ImportError, OSError, RuntimeError) as exc:
+                raise RerankerUnavailable(
+                    "Cannot load the reranker. Check installed dependencies and "
+                    "model download access, or retry with use_reranker=false."
+                ) from exc
     return _model
 
 

@@ -10,3 +10,5 @@ tests
 evaluation
 scripts
 data/processed
+data/raw/*
+!data/raw/.gitkeep

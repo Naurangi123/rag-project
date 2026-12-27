@@ -5,7 +5,10 @@ pinecone==10.0.0
 pypdf==5.0.1
 tiktoken==0.8.0
 fastapi==0.115.0
+python-multipart==0.0.34
 uvicorn==0.31.0
 pydantic==2.9.2
 tqdm==4.66.5
 pytest==8.3.3
+sentence-transformers==5.1.2
+transformers==4.57.3
